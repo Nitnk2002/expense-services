@@ -29,26 +29,58 @@ public class ExpenseService {
     public boolean createExpense(ExpenseDto expenseDto) {
         setCurrency(expenseDto);
         try{
-            expenseRepository.save (objectMapper.convertValue (expenseDto, Expense.class));
+            Expense expense = new Expense();
+            expense.setExternalId(expenseDto.getExternalId());
+            expense.setAmount(expenseDto.getAmount());
+            expense.setUserId(expenseDto.getUserId());
+            expense.setMerchant(expenseDto.getMerchant());
+            expense.setCurrency(expenseDto.getCurrency());
+            expense.setCategory(expenseDto.getCategory());
+            expense.setCreatedAt(expenseDto.getCreatedAt());
+            
+            expenseRepository.save(expense);
             return true;
         }catch (Exception e){
+            e.printStackTrace();
             return false;
         }
     }
+    @org.springframework.transaction.annotation.Transactional
     public boolean updateExpense(ExpenseDto expenseDto) {
-        Optional<Expense> expenseFoundOpt = expenseRepository.findByUserIdAndExternalId (expenseDto.getUserId(), expenseDto.getExternalId());
-        if(expenseFoundOpt.isEmpty ()){
+        Optional<Expense> expenseFoundOpt = expenseRepository.findByUserIdAndExternalId(expenseDto.getUserId(), expenseDto.getExternalId());
+        if(expenseFoundOpt.isEmpty()){
             return false;
         }
-        Expense expense = expenseFoundOpt.get ();
-        expense.setCurrency(Strings.isNotBlank (expenseDto.getCurrency()) ? expenseDto.getCurrency() : expense.getCurrency());
-        expense.setMerchant(Strings.isNotBlank (expenseDto.getMerchant()) ? expenseDto.getMerchant() : expense.getMerchant());
-        expense.setAmount(Objects.nonNull (expenseDto.getAmount()) ? expenseDto.getAmount() : expense.getAmount());
+        Expense expense = expenseFoundOpt.get();
+        expense.setCurrency(Strings.isNotBlank(expenseDto.getCurrency()) ? expenseDto.getCurrency() : expense.getCurrency());
+        expense.setMerchant(Strings.isNotBlank(expenseDto.getMerchant()) ? expenseDto.getMerchant() : expense.getMerchant());
+        expense.setCategory(Strings.isNotBlank(expenseDto.getCategory()) ? expenseDto.getCategory() : expense.getCategory());
+        expense.setAmount(Objects.nonNull(expenseDto.getAmount()) ? expenseDto.getAmount() : expense.getAmount());
+        
+        expenseRepository.save(expense);
+        return true;
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public boolean deleteExpense(String userId, String externalId) {
+        Optional<Expense> expenseFoundOpt = expenseRepository.findByUserIdAndExternalId(userId, externalId);
+        if(expenseFoundOpt.isEmpty()){
+            return false;
+        }
+        expenseRepository.deleteByUserIdAndExternalId(userId, externalId);
         return true;
     }
     public List<ExpenseDto> getExpenses(String userId) {
         List<Expense> expenses = expenseRepository.findByUserId(userId);
-        return objectMapper.convertValue (expenses, new TypeReference<List<ExpenseDto>> () {});
+        return expenses.stream().map(e -> ExpenseDto.builder()
+                .externalId(e.getExternalId())
+                .userId(e.getUserId())
+                .amount(e.getAmount())
+                .merchant(e.getMerchant())
+                .currency(e.getCurrency())
+                .category(e.getCategory())
+                .createdAt(e.getCreatedAt())
+                .build()).collect(java.util.stream.Collectors.toList());
     }
     private void setCurrency(ExpenseDto expenseDto){
         if(Objects.isNull (expenseDto.getCurrency())){

@@ -27,6 +27,8 @@ public class ExpenseDto {
     private String merchant;
     @JsonProperty(value = "currency")
     private String currency;
+    @JsonProperty(value = "category")
+    private String category;
     @JsonProperty(value = "created_at")
     private Timestamp createdAt;
 
@@ -40,6 +42,7 @@ public class ExpenseDto {
             this.userId = expenseDto.getUserId();
             this.merchant = expenseDto.getMerchant();
             this.currency = expenseDto.getCurrency();
+            this.category = expenseDto.getCategory();
             this.createdAt = expenseDto.getCreatedAt();
         }
         catch (Exception e){
